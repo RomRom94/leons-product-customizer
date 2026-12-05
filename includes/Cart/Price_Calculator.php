@@ -49,6 +49,15 @@ final class Price_Calculator {
 				? (float) $customization['base_price']
 				: (float) $cart_item['data']->get_price( 'edit' );
 
+			/**
+			 * Prix de base de la ligne avant supplément de personnalisation. Le thème y met le prix
+			 * négocié pour un club (ligne ajoutée depuis une fiche partenaire).
+			 *
+			 * @param float $base      Prix mémorisé à l'ajout au panier.
+			 * @param array $cart_item Ligne de panier.
+			 */
+			$base = (float) apply_filters( 'lpc_cart_item_base_price', $base, $cart_item );
+
 			$cart_item['data']->set_price( $base + $addon );
 		}
 	}
