@@ -37,7 +37,6 @@
       "style": {
         "font": "Slicker",
         "color": "#000000",
-        "stroke": "#FFFFFF",
         "base_size_ratio": 0.035,
         "max_width_ratio": 0.12
       }

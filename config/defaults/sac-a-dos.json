@@ -24,8 +24,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "logo": {

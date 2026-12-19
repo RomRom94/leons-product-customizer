@@ -89,8 +89,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "nom_dos": {
@@ -111,8 +110,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "sponsor_dos": {

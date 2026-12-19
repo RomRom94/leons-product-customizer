@@ -60,8 +60,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "sponsor_manche_g": {
@@ -111,8 +110,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "name": {
@@ -132,8 +130,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "number": {
@@ -153,8 +150,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         },
         "sponsor_dos": {
@@ -190,8 +186,7 @@
             },
             "style": {
                 "font": "Slicker",
-                "color": "#FFFFFF",
-                "stroke": "#000000"
+                "color": "#FFFFFF"
             }
         }
     }

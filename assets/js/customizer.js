@@ -349,7 +349,6 @@
 					self.drawTextInBox(ctx, value, i ? w * p.x : x, i ? h * p.y : y, w * p.width, h * p.height, self.getRotation(p), {
 						font: font,
 						color: color,
-						stroke: style.stroke,
 						maxSize: maxSize,
 					});
 				});
@@ -365,7 +364,6 @@
 			self.drawText(ctx, value, x, y, fontSize, {
 				font: font,
 				color: color,
-				stroke: style.stroke,
 			});
 		});
 	};
@@ -544,9 +542,6 @@
 		ctx.save();
 		ctx.translate(cx, cy);
 		ctx.rotate(rotation);
-		ctx.lineWidth = size * 0.06;
-		ctx.strokeStyle = style.stroke || '#000000';
-		ctx.strokeText(text, 0, baselineY);
 		ctx.fillStyle = style.color || '#FFFFFF';
 		ctx.fillText(text, 0, baselineY);
 		ctx.restore();
@@ -557,9 +552,6 @@
 		ctx.font = "normal " + fontSize + "px '" + font + "', sans-serif";
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'middle';
-		ctx.lineWidth = fontSize * 0.06;
-		ctx.strokeStyle = style.stroke || '#000000';
-		ctx.strokeText(text, x, y);
 		ctx.fillStyle = style.color || '#FFFFFF';
 		ctx.fillText(text, x, y);
 	};
