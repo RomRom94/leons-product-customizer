@@ -35,6 +35,11 @@
 		return /(^|_)(number|numero)(_|$)/.test(zoneId);
 	}
 
+	// Zones initiales : `initiales`, `initiales_short`…
+	function isInitialsZone(zoneId) {
+		return /(^|_)initiales(_|$)/.test(zoneId);
+	}
+
 	/*
 	 * Saisie filtrée en direct (25/11/2026) : l'attribut `pattern` ne bloque qu'à l'envoi, on pouvait donc taper
 	 * des lettres dans un numéro (et les voir sur l'aperçu). Pour un pattern de la forme `[classe]{m,n}`, `+` ou `*`,
@@ -341,6 +346,9 @@
 			var maxSize = isNumberZone(zoneId)
 				? self.getNumberFontSize(ctx, w, h, font, zone)
 				: self.getMaxFontSize(ctx, w, h, font);
+			if (isInitialsZone(zoneId)) {
+				maxSize = self.getInitialsFontSize(ctx, w, h, font, zone, maxSize);
+			}
 
 			// Zone avec un cadre (width/height) : le texte est ajusté pour tenir dedans, quelle que soit la police
 			if (typeof pos.width === 'number' && typeof pos.height === 'number') {
@@ -505,6 +513,32 @@
 		var key = 'num|' + font + '|' + w + '|' + h + '|' + pos.width + '|' + pos.height + '|' + digits;
 		if (!this.maxSizeCache[key]) {
 			this.maxSizeCache[key] = this.fitTextInBox(ctx, new Array(digits + 1).join('8'), w * pos.width, h * pos.height, font).size;
+		}
+		return this.maxSizeCache[key];
+	};
+
+	/*
+	 * Taille des initiales (demande client du 19/12/2026) : toujours celle de `max_length` lettres (4 par
+	 * défaut), pour qu'une seule lettre ne soit pas plus grosse que quatre. Référence « PPPP » (largeur de lettre
+	 * moyenne, exemple du client) ; des lettres plus larges (« MMMM », « WWWW ») rapetissent juste assez pour
+	 * tenir dans le cadre.
+	 */
+	LpcCustomizer.prototype.getInitialsFontSize = function (ctx, w, h, font, zone, maxSize) {
+		var pos = zone.position || {};
+		var style = zone.style || {};
+		var letters = Math.max(1, parseInt(zone.max_length, 10) || 4);
+		var reference = new Array(letters + 1).join('P');
+		var key = 'ini|' + font + '|' + w + '|' + h + '|' + JSON.stringify(pos) + '|' + letters + '|' + maxSize;
+		if (!this.maxSizeCache[key]) {
+			if (typeof pos.width === 'number' && typeof pos.height === 'number') {
+				this.maxSizeCache[key] = this.fitTextInBox(ctx, reference, w * pos.width, h * pos.height, font, maxSize).size;
+			} else {
+				var baseSize = Math.round(w * (style.base_size_ratio || 0.05));
+				if (maxSize) {
+					baseSize = Math.min(baseSize, maxSize);
+				}
+				this.maxSizeCache[key] = this.fitFontSize(ctx, reference, w * (style.max_width_ratio || 0.85), baseSize, font);
+			}
 		}
 		return this.maxSizeCache[key];
 	};
