@@ -51,14 +51,14 @@ final class Assets {
 			'lpc-customizer',
 			LPC_PLUGIN_URL . 'assets/css/customizer.css',
 			array(),
-			LPC_VERSION
+			LEONS_LPC_VERSION
 		);
 
 		wp_enqueue_script(
 			'lpc-customizer',
 			LPC_PLUGIN_URL . 'assets/js/customizer.js',
 			array( 'jquery' ),
-			LPC_VERSION,
+			LEONS_LPC_VERSION,
 			true
 		);
 

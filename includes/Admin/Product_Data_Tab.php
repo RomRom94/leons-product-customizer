@@ -195,7 +195,7 @@ final class Product_Data_Tab {
 			'lpc-admin-product',
 			LPC_PLUGIN_URL . 'assets/js/admin-product.js',
 			array(),
-			LPC_VERSION,
+			LEONS_LPC_VERSION,
 			true
 		);
 

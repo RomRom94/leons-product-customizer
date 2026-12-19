@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Leon's Product Customizer
  * Description:       Personnalisation produit (flocage) : zones, preview canvas, prix additionnels WooCommerce.
- * Version:           1.3.6
+ * Version:           1.3.7
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Leon Sport
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LPC_VERSION', '1.3.6' );
+define( 'LEONS_LPC_VERSION', '1.3.7' ); // pas LPC_VERSION : déjà définie par l'extension Colissimo (« La Poste Colissimo »)
 define( 'LPC_PLUGIN_FILE', __FILE__ );
 define( 'LPC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LPC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

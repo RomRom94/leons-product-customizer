@@ -296,7 +296,7 @@ final class View_Images_Grid {
 			'lpc-admin-view-images',
 			LPC_PLUGIN_URL . 'assets/js/admin-view-images.js',
 			array( 'jquery' ),
-			LPC_VERSION,
+			LEONS_LPC_VERSION,
 			true
 		);
 		wp_localize_script(
@@ -322,7 +322,7 @@ final class View_Images_Grid {
 			)
 		);
 
-		wp_register_style( 'lpc-admin-view-images', false, array(), LPC_VERSION );
+		wp_register_style( 'lpc-admin-view-images', false, array(), LEONS_LPC_VERSION );
 		wp_enqueue_style( 'lpc-admin-view-images' );
 		wp_add_inline_style(
 			'lpc-admin-view-images',
