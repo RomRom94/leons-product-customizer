@@ -145,7 +145,7 @@ final class Customization {
 			'addon_total' => round( $total, wc_get_price_decimals() ),
 		);
 
-		// Police et couleur par face (avant / dos), seulement pour les faces qui portent du texte saisi.
+		// Police et couleur par face (avant / dos / bas), seulement pour les faces qui portent du texte saisi.
 		$styles = array();
 		foreach ( Style_Options::FACE_FIELDS as $face => $fields ) {
 			if ( empty( $faces[ $face ] ) ) {
@@ -260,7 +260,7 @@ final class Customization {
 			foreach ( self::get_styles( $customization ) as $face => $style ) {
 				$suffix = '';
 				if ( ! empty( $customization['multi_face'] ) ) {
-					$suffix = Style_Options::FACE_BACK === $face ? __( ' (dos)', 'leons-product-customizer' ) : __( ' (avant)', 'leons-product-customizer' );
+					$suffix = Style_Options::get_face_suffix( (string) $face );
 				}
 				$rows[] = array(
 					'key'   => __( 'Police', 'leons-product-customizer' ) . $suffix,

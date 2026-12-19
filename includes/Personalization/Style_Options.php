@@ -89,11 +89,16 @@ final class Style_Options {
 
 	/*
 	 * Faces de flocage : police et couleur se choisissent par face (règles client du 20/11/2026).
-	 * L'avant couvre aussi les pièces sans dos (short, pantalon d'un ensemble) : un produit sans
-	 * flocage au dos n'a donc qu'un seul choix.
+	 * Le bas d'un ensemble (short, pantalon : vue `bas`) a sa propre face, donc sa propre police et sa
+	 * propre couleur (retour client du 19/12/2026 : il était mêlé à l'avant du maillot). Un produit
+	 * sans flocage au dos ni bas n'a qu'un seul choix.
 	 */
-	public const FACE_FRONT = 'front';
-	public const FACE_BACK  = 'back';
+	public const FACE_FRONT  = 'front';
+	public const FACE_BACK   = 'back';
+	public const FACE_BOTTOM = 'bas';
+
+	/** Faces dans l'ordre d'affichage. */
+	public const FACES = array( self::FACE_FRONT, self::FACE_BACK, self::FACE_BOTTOM );
 
 	/**
 	 * Champs POST par face (police, couleur).
@@ -101,31 +106,36 @@ final class Style_Options {
 	 * @var array<string, array{font: string, color: string}>
 	 */
 	public const FACE_FIELDS = array(
-		self::FACE_FRONT => array(
+		self::FACE_FRONT  => array(
 			'font'  => 'lpc_font',
 			'color' => 'lpc_color',
 		),
-		self::FACE_BACK  => array(
+		self::FACE_BACK   => array(
 			'font'  => 'lpc_font_back',
 			'color' => 'lpc_color_back',
+		),
+		self::FACE_BOTTOM => array(
+			'font'  => 'lpc_font_bas',
+			'color' => 'lpc_color_bas',
 		),
 	);
 
 	/**
-	 * Face d'une zone : `face` explicite, sinon déduite de la vue (`back` = dos, tout le reste = avant).
+	 * Face d'une zone : `face` explicite, sinon déduite de la vue (`back` = dos, `bas` = bas, le reste = avant).
 	 *
 	 * @param array<string, mixed> $zone
 	 */
 	public static function get_zone_face( array $zone ): string {
 		$face = isset( $zone['face'] ) ? (string) $zone['face'] : '';
-		if ( self::FACE_BACK === $face || self::FACE_FRONT === $face ) {
+		if ( in_array( $face, self::FACES, true ) ) {
 			return $face;
 		}
-		return isset( $zone['view'] ) && 'back' === $zone['view'] ? self::FACE_BACK : self::FACE_FRONT;
+		$view = isset( $zone['view'] ) ? (string) $zone['view'] : '';
+		return in_array( $view, array( self::FACE_BACK, self::FACE_BOTTOM ), true ) ? $view : self::FACE_FRONT;
 	}
 
 	/**
-	 * Faces qui portent au moins une zone texte, dans l'ordre avant → dos.
+	 * Faces qui portent au moins une zone texte, dans l'ordre avant → dos → bas.
 	 *
 	 * @param array<string, mixed> $config
 	 * @return string[]
@@ -137,6 +147,20 @@ final class Style_Options {
 				$faces[ self::get_zone_face( $zone ) ] = true;
 			}
 		}
-		return array_values( array_filter( array( self::FACE_FRONT, self::FACE_BACK ), static fn( $f ) => isset( $faces[ $f ] ) ) );
+		return array_values( array_filter( self::FACES, static fn( $f ) => isset( $faces[ $f ] ) ) );
+	}
+
+	/**
+	 * Suffixe de la police / couleur d'une face dans le panier et la commande (« Police (dos) »).
+	 */
+	public static function get_face_suffix( string $face ): string {
+		switch ( $face ) {
+			case self::FACE_BACK:
+				return __( ' (dos)', 'leons-product-customizer' );
+			case self::FACE_BOTTOM:
+				return __( ' (bas)', 'leons-product-customizer' );
+			default:
+				return __( ' (avant)', 'leons-product-customizer' );
+		}
 	}
 }

@@ -97,8 +97,15 @@ $active_view   = (string) array_key_first( $preview_views );
 		// Champs regroupés : textes et style de chaque face (avant, dos), puis logos et sponsors.
 		$text_zones  = array_filter( $zones, static fn( $z ) => is_array( $z ) && 'text' === ( $z['type'] ?? '' ) );
 		$image_zones = array_filter( $zones, static fn( $z ) => is_array( $z ) && 'image' === ( $z['type'] ?? '' ) );
-		$field_head  = static function ( string $zone_id, array $zone ): void {
+		// Ensemble avec un bas (short, pantalon) : un bloc par vêtement (voir plus bas). Le suffixe de
+		// vêtement des libellés (« Initiales – maillot ») y devient redondant et n'est pas affiché ; il
+		// reste dans le panier et la commande, où les champs ne sont plus groupés.
+		$by_garment  = in_array( Style_Options::FACE_BOTTOM, Style_Options::get_text_faces( $config ), true );
+		$field_head  = static function ( string $zone_id, array $zone ) use ( $by_garment ): void {
 			$label    = isset( $zone['label'] ) ? (string) $zone['label'] : $zone_id;
+			if ( $by_garment ) {
+				$label = (string) preg_replace( '/\s+[–-]\s+[^–-]+$/u', '', $label );
+			}
 			$price    = isset( $zone['price'] ) ? (float) $zone['price'] : 0.0;
 			$required = ! empty( $zone['required'] );
 			?>
@@ -121,20 +128,86 @@ $active_view   = (string) array_key_first( $preview_views );
 			<legend class="lpc-customizer__fields-legend screen-reader-text"><?php esc_html_e( 'Personnalisation', 'leons-product-customizer' ); ?></legend>
 
 			<?php
-			// Un bloc par face (avant, puis dos) : ses champs texte, puis la police et la couleur qui s'y
-			// appliquent, au plus près des textes qu'elles stylent. Un produit sans dos n'a qu'un bloc « Textes ».
-			$text_faces  = Style_Options::get_text_faces( $config );
-			$face_titles = array(
-				Style_Options::FACE_FRONT => __( 'Textes — avant', 'leons-product-customizer' ),
-				Style_Options::FACE_BACK  => __( 'Textes — dos', 'leons-product-customizer' ),
-			);
-			?>
-			<?php foreach ( $text_faces as $face ) : ?>
+			/*
+			 * Un bloc par face (avant, dos) : ses champs texte, puis la police et la couleur qui s'y appliquent,
+			 * au plus près des textes qu'elles stylent ; puis les logos et sponsors. Un produit sans dos ni bas
+			 * n'a qu'un bloc « Textes ».
+			 * Ensemble avec un bas (retour client du 19/12/2026) : blocs par vêtement, titrés comme les onglets
+			 * de l'aperçu (« Maillot – face », « Maillot – dos »), logos du haut, puis le bas (« Short ») avec
+			 * ses textes, sa propre police / couleur et son logo.
+			 */
+			$text_faces = Style_Options::get_text_faces( $config );
+			$views      = isset( $config['views'] ) && is_array( $config['views'] ) ? $config['views'] : array();
+			$view_label = static fn( string $view ): string => isset( $views[ $view ]['label'] ) ? (string) $views[ $view ]['label'] : '';
+			$garment    = trim( (string) preg_replace( '/\s+[–-].*$/u', '', $view_label( 'front' ) ) ); // « Maillot – face » → « Maillot »
+
+			if ( $by_garment ) {
+				$face_titles = array(
+					Style_Options::FACE_FRONT  => $view_label( 'front' ) ?: __( 'Haut – avant', 'leons-product-customizer' ),
+					Style_Options::FACE_BACK   => $view_label( 'back' ) ?: ( $garment ? $garment . ' – ' . __( 'dos', 'leons-product-customizer' ) : __( 'Haut – dos', 'leons-product-customizer' ) ),
+					Style_Options::FACE_BOTTOM => $view_label( Style_Options::FACE_BOTTOM ) ?: __( 'Bas', 'leons-product-customizer' ),
+				);
+				$images_title = $garment
+					/* translators: %s: garment name, e.g. "maillot" */
+					? sprintf( __( 'Logos et sponsors – %s', 'leons-product-customizer' ), function_exists( 'mb_strtolower' ) ? mb_strtolower( $garment ) : strtolower( $garment ) )
+					: __( 'Logos et sponsors', 'leons-product-customizer' );
+			} else {
+				$face_titles  = array(
+					Style_Options::FACE_FRONT => __( 'Textes — avant', 'leons-product-customizer' ),
+					Style_Options::FACE_BACK  => __( 'Textes — dos', 'leons-product-customizer' ),
+				);
+				$images_title = __( 'Logos et sponsors', 'leons-product-customizer' );
+			}
+
+			// Logos du bas : dans le bloc du bas ; les autres dans « Logos et sponsors ».
+			$bottom_images = $by_garment
+				? array_filter( $image_zones, static fn( $z ) => Style_Options::get_zone_face( $z ) === Style_Options::FACE_BOTTOM )
+				: array();
+			$top_images    = array_diff_key( $image_zones, $bottom_images );
+
+			$render_image_field = static function ( string $zone_id, array $zone ) use ( $field_head ): void {
+				$zone_id  = sanitize_key( $zone_id );
+				$price    = isset( $zone['price'] ) ? (float) $zone['price'] : 0.0;
+				$required = ! empty( $zone['required'] );
+				?>
+						<div class="form-row lpc-customizer__field lpc-customizer__field--upload">
+							<?php $field_head( $zone_id, $zone ); ?>
+							<div class="lpc-customizer__upload-row">
+								<?php /* Le libellé enveloppe le champ fichier (masqué) : toute la zone en pointillés est cliquable. */ ?>
+								<label class="lpc-customizer__upload" for="lpc_zone_<?php echo esc_attr( $zone_id ); ?>">
+									<input
+										type="file"
+										class="lpc-customizer__zone-input lpc-customizer__upload-input"
+										id="lpc_zone_<?php echo esc_attr( $zone_id ); ?>"
+										name="lpc_files[<?php echo esc_attr( $zone_id ); ?>]"
+										data-lpc-zone="<?php echo esc_attr( $zone_id ); ?>"
+										data-lpc-zone-price="<?php echo esc_attr( (string) $price ); ?>"
+										accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"
+										<?php echo $required ? 'required' : ''; ?>
+									/>
+									<span class="lpc-customizer__upload-icon" aria-hidden="true"><i class="fas fa-plus"></i></span>
+									<span class="lpc-customizer__upload-text">
+										<span class="lpc-customizer__upload-name" data-lpc-file-name="<?php echo esc_attr( $zone_id ); ?>" data-empty="<?php esc_attr_e( 'Ajouter un fichier', 'leons-product-customizer' ); ?>"><?php esc_html_e( 'Ajouter un fichier', 'leons-product-customizer' ); ?></span>
+										<span class="lpc-customizer__upload-hint"><?php esc_html_e( 'PNG, JPG ou SVG — 2 Mo maximum', 'leons-product-customizer' ); ?></span>
+									</span>
+								</label>
+								<button
+									type="button"
+									class="lpc-customizer__zone-remove"
+									data-lpc-zone-remove="<?php echo esc_attr( $zone_id ); ?>"
+									hidden
+								>
+									<i class="fas fa-xmark" aria-hidden="true"></i>
+									<span class="screen-reader-text"><?php esc_html_e( 'Retirer le fichier', 'leons-product-customizer' ); ?></span>
+								</button>
+							</div>
+						</div>
 				<?php
-				$fields     = Style_Options::FACE_FIELDS[ $face ];
-				$group_id   = 'lpc-group-text-' . $face;
-				$title      = count( $text_faces ) > 1 ? $face_titles[ $face ] : __( 'Textes', 'leons-product-customizer' );
-				$face_zones = array_filter( $text_zones, static fn( $z ) => Style_Options::get_zone_face( $z ) === $face );
+			};
+
+			$render_text_group = static function ( string $face, string $title, array $face_zones, array $extra_images ) use ( $config, $field_head, $render_image_field ): void {
+				$fields   = Style_Options::FACE_FIELDS[ $face ];
+				$group_id = 'lpc-group-text-' . $face;
 				?>
 				<div class="lpc-customizer__group" role="group" aria-labelledby="<?php echo esc_attr( $group_id ); ?>" data-lpc-style-group="<?php echo esc_attr( $face ); ?>">
 					<p class="lpc-customizer__group-title" id="<?php echo esc_attr( $group_id ); ?>"><?php echo esc_html( $title ); ?></p>
@@ -211,53 +284,41 @@ $active_view   = (string) array_key_first( $preview_views );
 							<?php endforeach; ?>
 						</div>
 					</div>
+					<?php foreach ( $extra_images as $zone_id => $zone ) : ?>
+						<?php $render_image_field( (string) $zone_id, $zone ); ?>
+					<?php endforeach; ?>
 				</div>
-			<?php endforeach; ?>
+				<?php
+			};
 
-			<?php if ( $image_zones ) : ?>
+			foreach ( $text_faces as $face ) {
+				if ( Style_Options::FACE_BOTTOM === $face ) {
+					continue; // Le bas vient après les logos du haut
+				}
+				$title = count( $text_faces ) > 1 ? $face_titles[ $face ] : __( 'Textes', 'leons-product-customizer' );
+				$render_text_group( $face, $title, array_filter( $text_zones, static fn( $z ) => Style_Options::get_zone_face( $z ) === $face ), array() );
+			}
+			?>
+
+			<?php if ( $top_images ) : ?>
 				<div class="lpc-customizer__group" role="group" aria-labelledby="lpc-group-images">
-					<p class="lpc-customizer__group-title" id="lpc-group-images"><?php esc_html_e( 'Logos et sponsors', 'leons-product-customizer' ); ?></p>
-					<?php foreach ( $image_zones as $zone_id => $zone ) : ?>
-						<?php
-						$zone_id  = sanitize_key( (string) $zone_id );
-						$price    = isset( $zone['price'] ) ? (float) $zone['price'] : 0.0;
-						$required = ! empty( $zone['required'] );
-						?>
-						<div class="form-row lpc-customizer__field lpc-customizer__field--upload">
-							<?php $field_head( $zone_id, $zone ); ?>
-							<div class="lpc-customizer__upload-row">
-								<?php /* Le libellé enveloppe le champ fichier (masqué) : toute la zone en pointillés est cliquable. */ ?>
-								<label class="lpc-customizer__upload" for="lpc_zone_<?php echo esc_attr( $zone_id ); ?>">
-									<input
-										type="file"
-										class="lpc-customizer__zone-input lpc-customizer__upload-input"
-										id="lpc_zone_<?php echo esc_attr( $zone_id ); ?>"
-										name="lpc_files[<?php echo esc_attr( $zone_id ); ?>]"
-										data-lpc-zone="<?php echo esc_attr( $zone_id ); ?>"
-										data-lpc-zone-price="<?php echo esc_attr( (string) $price ); ?>"
-										accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"
-										<?php echo $required ? 'required' : ''; ?>
-									/>
-									<span class="lpc-customizer__upload-icon" aria-hidden="true"><i class="fas fa-plus"></i></span>
-									<span class="lpc-customizer__upload-text">
-										<span class="lpc-customizer__upload-name" data-lpc-file-name="<?php echo esc_attr( $zone_id ); ?>" data-empty="<?php esc_attr_e( 'Ajouter un fichier', 'leons-product-customizer' ); ?>"><?php esc_html_e( 'Ajouter un fichier', 'leons-product-customizer' ); ?></span>
-										<span class="lpc-customizer__upload-hint"><?php esc_html_e( 'PNG, JPG ou SVG — 2 Mo maximum', 'leons-product-customizer' ); ?></span>
-									</span>
-								</label>
-								<button
-									type="button"
-									class="lpc-customizer__zone-remove"
-									data-lpc-zone-remove="<?php echo esc_attr( $zone_id ); ?>"
-									hidden
-								>
-									<i class="fas fa-xmark" aria-hidden="true"></i>
-									<span class="screen-reader-text"><?php esc_html_e( 'Retirer le fichier', 'leons-product-customizer' ); ?></span>
-								</button>
-							</div>
-						</div>
+					<p class="lpc-customizer__group-title" id="lpc-group-images"><?php echo esc_html( $images_title ); ?></p>
+					<?php foreach ( $top_images as $zone_id => $zone ) : ?>
+						<?php $render_image_field( (string) $zone_id, $zone ); ?>
 					<?php endforeach; ?>
 				</div>
 			<?php endif; ?>
+
+			<?php
+			if ( $by_garment ) {
+				$render_text_group(
+					Style_Options::FACE_BOTTOM,
+					$face_titles[ Style_Options::FACE_BOTTOM ],
+					array_filter( $text_zones, static fn( $z ) => Style_Options::get_zone_face( $z ) === Style_Options::FACE_BOTTOM ),
+					$bottom_images
+				);
+			}
+			?>
 
 		</fieldset>
 

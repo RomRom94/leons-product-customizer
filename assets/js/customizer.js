@@ -94,13 +94,24 @@
 		this.tabs = Array.prototype.slice.call(root.querySelectorAll('[data-lpc-tab]'));
 	}
 
-	// Face d'une zone : `face` explicite, sinon `back` pour la vue dos et `front` pour tout le reste
-	// (même règle que Style_Options::get_zone_face côté PHP).
+	// Face d'une zone : `face` explicite, sinon `back` pour la vue dos, `bas` pour le bas d'un ensemble
+	// et `front` pour tout le reste (même règle que Style_Options::get_zone_face côté PHP).
 	LpcCustomizer.prototype.getZoneFace = function (zone) {
-		if (zone.face === 'front' || zone.face === 'back') {
+		if (zone.face === 'front' || zone.face === 'back' || zone.face === 'bas') {
 			return zone.face;
 		}
-		return zone.view === 'back' ? 'back' : 'front';
+		return zone.view === 'back' || zone.view === 'bas' ? zone.view : 'front';
+	};
+
+	// Vue où se trouve une face, si l'aperçu l'a (une face `back` sans vue dos ne change rien).
+	LpcCustomizer.prototype.showFaceView = function (face) {
+		var self = this;
+		var hasView = this.tabs.some(function (tab) {
+			return tab.getAttribute('data-lpc-tab') === face;
+		});
+		if (face && hasView) {
+			self.showView(face);
+		}
 	};
 
 	LpcCustomizer.prototype.getCheckedStyle = function (inputs, face) {
@@ -172,6 +183,13 @@
 		});
 
 		this.bindTabs();
+
+		// Police / couleur d'une face : l'aperçu montre la vue qu'elles stylent (bas → onglet du short).
+		Array.prototype.slice.call(this.fontInputs).concat(Array.prototype.slice.call(this.colorInputs)).forEach(function (input) {
+			input.addEventListener('change', function () {
+				self.showFaceView(input.getAttribute('data-lpc-face'));
+			});
+		});
 
 		this.fontInputs.forEach(function (input) {
 			input.addEventListener('change', function () {
