@@ -319,6 +319,18 @@
 		}
 	};
 
+	// Zone remplie : texte saisi, ou fichier choisi pour une zone image.
+	LpcCustomizer.prototype.isZoneFilled = function (zoneId) {
+		var input = this.root.querySelector('[data-lpc-zone="' + zoneId + '"]');
+		if (!input) {
+			return false;
+		}
+		if (input.type === 'file') {
+			return !!(input.files && input.files.length) || !!this.imageCache[zoneId];
+		}
+		return input.value.trim() !== '';
+	};
+
 	LpcCustomizer.prototype.getZoneValue = function (zoneId) {
 		var input = this.root.querySelector('[data-lpc-zone="' + zoneId + '"]');
 		return input ? input.value : '';
@@ -357,6 +369,17 @@
 					: h * pos.y_without_name;
 			} else {
 				y = h * (typeof pos.y === 'number' ? pos.y : 0.5);
+			}
+			// when_empty : autre emplacement quand toutes les zones listées sont vides (retour client du
+			// 19/12/2026 : sans logo club, le numéro du short descend au niveau du LEON'S, à la place du logo).
+			var whenEmpty = pos.when_empty;
+			if (whenEmpty && Array.isArray(whenEmpty.zones) && !whenEmpty.zones.some(self.isZoneFilled, self)) {
+				if (typeof whenEmpty.x === 'number') {
+					x = w * whenEmpty.x;
+				}
+				if (typeof whenEmpty.y === 'number') {
+					y = h * whenEmpty.y;
+				}
 			}
 			var face = self.getZoneFace(zone);
 			var font = self.getFaceFont(face);

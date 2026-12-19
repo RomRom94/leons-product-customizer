@@ -18,9 +18,15 @@
             "position": {
                 "x": 0.3211,
                 "y": 0.5668,
-                "width": 0.1186,
-                "height": 0.1406,
-                "unit": "ratio"
+                "width": 0.1482,
+                "height": 0.1687,
+                "unit": "ratio",
+                "when_empty": {
+                    "zones": [
+                        "logo_short"
+                    ],
+                    "y": 0.6979
+                }
             },
             "style": {
                 "font": "Slicker",
@@ -28,7 +34,7 @@
             }
         },
         "logo_short": {
-            "label": "Logo / sponsor short",
+            "label": "Logo",
             "type": "image",
             "view": "front",
             "price": 7,
